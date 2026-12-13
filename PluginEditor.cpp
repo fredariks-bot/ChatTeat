@@ -196,7 +196,7 @@ void TransparentCompressorAudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xff0b121a));
     g.fillRoundedRectangle (300.0f, 125.0f, 266.0f, 192.0f, 8.0f);
     g.setColour (panelEdge);
-    g.drawRoundedRectangle (300.0f, 125.0f, 266.0f, 192.0f, 8.0f, 8.0f, 1.0f);
+    g.drawRoundedRectangle (300.0f, 125.0f, 266.0f, 192.0f, 8.0f, 1.0f);
     g.setColour (juce::Colour (0xff263746));
     for (int i = 1; i < 5; ++i)
     {
