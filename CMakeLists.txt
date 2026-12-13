@@ -19,6 +19,9 @@ juce_add_plugin(FEEDBACK
     COPY_PLUGIN_AFTER_BUILD FALSE
 )
 
+# Generate JuceHeader.h for source files that include it.
+juce_generate_juce_header(FEEDBACK)
+
 target_sources(FEEDBACK PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginProcessor.h
