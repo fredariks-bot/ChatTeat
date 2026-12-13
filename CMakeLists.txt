@@ -22,6 +22,9 @@ juce_add_plugin(TransparentCompressor
     COPY_PLUGIN_AFTER_BUILD FALSE
 )
 
+# Generate JuceHeader.h used by the processor/editor headers.
+juce_generate_juce_header(TransparentCompressor)
+
 target_sources(TransparentCompressor PRIVATE
     PluginProcessor.cpp
     PluginProcessor.h
