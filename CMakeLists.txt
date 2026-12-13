@@ -1,7 +1,10 @@
 cmake_minimum_required(VERSION 3.22)
 project(TransparentCompressor VERSION 1.0.0)
 
-# JUCE is expected as a git submodule in ./JUCE
+# JUCE is cloned into ./JUCE by the local setup instructions and CI workflow.
+if (NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/JUCE/CMakeLists.txt")
+    message(FATAL_ERROR "JUCE not found. Clone https://github.com/juce-framework/JUCE.git into ./JUCE.")
+endif()
 add_subdirectory(JUCE)
 
 juce_add_plugin(TransparentCompressor
@@ -20,10 +23,10 @@ juce_add_plugin(TransparentCompressor
 )
 
 target_sources(TransparentCompressor PRIVATE
-    Source/PluginProcessor.cpp
-    Source/PluginProcessor.h
-    Source/PluginEditor.cpp
-    Source/PluginEditor.h
+    PluginProcessor.cpp
+    PluginProcessor.h
+    PluginEditor.cpp
+    PluginEditor.h
 )
 
 target_compile_features(TransparentCompressor PRIVATE cxx_std_17)
