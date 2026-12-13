@@ -37,6 +37,7 @@ private:
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> outputGainLinear;
     double currentSampleRate = 44100.0;
     float envelope = 0.0f;
+    float gainReductionStateDb = 0.0f;
     float lastGainReductionDb = 0.0f;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TransparentCompressorAudioProcessor)
 };
