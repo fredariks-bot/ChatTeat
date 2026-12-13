@@ -2,16 +2,29 @@
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
 
+class CompressorLookAndFeel final : public juce::LookAndFeel_V4
+{
+public:
+    CompressorLookAndFeel();
+    void drawRotarySlider (juce::Graphics&, int, int, int, int, float, float, float,
+                           juce::Slider&) override;
+    void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&,
+                               bool, bool) override;
+    void drawComboBox (juce::Graphics&, int, int, bool, int, int, int, int,
+                       juce::ComboBox&) override;
+};
+
 class TransparentCompressorAudioProcessorEditor : public juce::AudioProcessorEditor
 {
 public:
     explicit TransparentCompressorAudioProcessorEditor (TransparentCompressorAudioProcessor&);
-    ~TransparentCompressorAudioProcessorEditor() override = default;
+    ~TransparentCompressorAudioProcessorEditor() override;
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
     TransparentCompressorAudioProcessor& audioProcessor;
+    CompressorLookAndFeel lookAndFeel;
     juce::Slider threshold, ratio, attack, release, output;
     juce::ToggleButton autoRelease, softClip;
     juce::ComboBox character, oversampling;
