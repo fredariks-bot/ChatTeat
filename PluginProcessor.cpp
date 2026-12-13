@@ -38,15 +38,16 @@ void TransparentCompressorAudioProcessor::prepareToPlay (double sampleRate, int 
     currentSampleRate = sampleRate;
     envelope = 0.0f;
     lastGainReductionDb = 0.0f;
+    gainReductionStateDb = 0.0f;
     outputGainLinear.reset (sampleRate, 0.025);
     outputGainLinear.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (
         parameters.getRawParameterValue("makeup")->load()));
 
+    const auto channelCount = (size_t) getTotalNumOutputChannels();
     oversampling2x = std::make_unique<juce::dsp::Oversampling<float>>(
-        2, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, true);
+        channelCount, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, true);
     oversampling4x = std::make_unique<juce::dsp::Oversampling<float>>(
-        2, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, true);
-    juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) samplesPerBlock, 2 };
+        channelCount, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, true);
     oversampling2x->initProcessing ((size_t) samplesPerBlock);
     oversampling4x->initProcessing ((size_t) samplesPerBlock);
     oversampling2x->reset();
@@ -99,24 +100,26 @@ void TransparentCompressorAudioProcessor::processBlock (juce::AudioBuffer<float>
         for (int ch = 0; ch < inputChannels; ++ch)
             detector = juce::jmax (detector, std::abs (buffer.getReadPointer(ch)[i]));
 
-        const float coeff = detector > envelope ? attackCoeff : baseReleaseCoeff;
-        envelope = coeff * envelope + (1.0f - coeff) * detector;
+        const float detectorCoeff = detector > envelope ? attackCoeff : baseReleaseCoeff;
+        envelope = detectorCoeff * envelope + (1.0f - detectorCoeff) * detector;
         const float levelDb = juce::Decibels::gainToDecibels (juce::jmax (envelope, 1.0e-9f));
         const float overDb = levelDb - thresholdDb;
-        const float compressedDb = overDb > 0.0f ? overDb * (1.0f - 1.0f / ratio) : 0.0f;
-        lastGainReductionDb = compressedDb;
+        const float targetReductionDb = overDb > 0.0f ? overDb * (1.0f - 1.0f / ratio) : 0.0f;
 
-        // Program-dependent release: larger sustained gain reduction releases more slowly.
-        float gainDb = -compressedDb;
-        if (autoRelease && compressedDb > 0.0f)
+        // Smooth gain reduction with an adaptive release derived from the signal's current reduction.
+        float reductionCoeff = attackCoeff;
+        if (targetReductionDb < gainReductionStateDb)
         {
-            const float releaseScale = juce::jlimit (0.55f, 2.0f, 0.55f + compressedDb / 8.0f);
-            const float adaptiveMs = juce::jlimit (10.0f, 2000.0f, releaseMs * releaseScale);
-            const float adaptiveCoeff = std::exp (-1.0f / (float) (0.001 * adaptiveMs * currentSampleRate));
-            // Smooth the gain-reduction control independently to avoid abrupt gain jumps.
-            static_cast<void> (adaptiveCoeff);
+            float adaptiveMs = releaseMs;
+            if (autoRelease)
+                adaptiveMs *= juce::jlimit (0.55f, 2.0f, 0.55f + gainReductionStateDb / 8.0f);
+            adaptiveMs = juce::jlimit (10.0f, 2000.0f, adaptiveMs);
+            reductionCoeff = std::exp (-1.0f / (float) (0.001 * adaptiveMs * currentSampleRate));
         }
-        const float compressionGain = juce::Decibels::decibelsToGain (gainDb);
+        gainReductionStateDb = reductionCoeff * gainReductionStateDb
+                             + (1.0f - reductionCoeff) * targetReductionDb;
+        lastGainReductionDb = gainReductionStateDb;
+        const float compressionGain = juce::Decibels::decibelsToGain (-gainReductionStateDb);
         const float makeup = outputGainLinear.getNextValue();
         for (int ch = 0; ch < inputChannels; ++ch)
             buffer.getWritePointer(ch)[i] *= compressionGain * makeup;
